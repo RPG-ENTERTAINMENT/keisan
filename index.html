@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ウィークリーミッション換算スキャナー</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap');
+
+:root{
+  --navy-deep:#12161f;
+  --navy:#1a1f2e;
+  --navy-panel:#20263a;
+  --gold:#e0c992;
+  --gold-bright:#eeddb0;
+  --magenta:#e2a3c4;
+  --text:#e9e7f2;
+  --muted:#9298b0;
+  --line:rgba(224,201,146,0.16);
+}
+
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:
+    radial-gradient(circle at 15% 0%, rgba(226,163,196,0.06), transparent 50%),
+    radial-gradient(circle at 85% 100%, rgba(224,201,146,0.06), transparent 50%),
+    var(--navy-deep);
+  min-height:100vh;
+  font-family:'Noto Sans JP', sans-serif;
+  color:var(--text);
+}
+
+a{color:inherit;}
+
+.site-header{
+  position:sticky;
+  top:0;
+  z-index:10;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:16px 24px;
+  background:rgba(18,22,31,0.75);
+  backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);
+}
+.brand{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  font-family:'Orbitron',sans-serif;
+  font-size:13px;
+  letter-spacing:0.14em;
+  color:var(--gold-bright);
+}
+.brand .mark{
+  width:22px;height:22px;
+  border-radius:6px;
+  background:linear-gradient(135deg, var(--gold), var(--magenta));
+  flex:none;
+}
+.nav-link{
+  font-size:12px;
+  color:var(--muted);
+  text-decoration:none;
+  letter-spacing:0.04em;
+}
+
+.hero{
+  max-width:720px;
+  margin:0 auto;
+  padding:56px 24px 8px;
+  text-align:center;
+}
+.hero .eyebrow{ justify-content:center; display:flex; }
+
+section{
+  max-width:720px;
+  margin:0 auto;
+  padding:32px 24px;
+}
+
+.steps{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:14px;
+  padding-top:0;
+}
+.step-card{
+  background:linear-gradient(180deg, var(--navy-panel), var(--navy));
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:18px 14px;
+}
+.step-num{
+  font-family:'Orbitron',sans-serif;
+  font-size:11px;
+  color:var(--gold);
+  letter-spacing:0.1em;
+  margin-bottom:8px;
+}
+.step-title{
+  font-size:13px;
+  font-weight:700;
+  margin-bottom:4px;
+}
+.step-desc{
+  font-size:12px;
+  color:var(--muted);
+  line-height:1.6;
+}
+
+.site-footer{
+  max-width:720px;
+  margin:0 auto;
+  padding:32px 24px 56px;
+  text-align:center;
+  font-size:11px;
+  color:var(--muted);
+  letter-spacing:0.04em;
+}
+
+@media (max-width:600px){
+  .steps{grid-template-columns:1fr;}
+}
+
+.frame{
+  width:100%;
+  max-width:520px;
+  margin:0 auto;
+}
+
+.eyebrow{
+  font-family:'Orbitron',sans-serif;
+  font-size:11px;
+  letter-spacing:0.32em;
+  color:var(--gold);
+  text-transform:uppercase;
+  margin-bottom:8px;
+}
+
+h1{
+  font-family:'Orbitron',sans-serif;
+  font-weight:900;
+  font-size:28px;
+  letter-spacing:0.02em;
+  margin:0 0 10px 0;
+  background:linear-gradient(90deg, var(--gold-bright), var(--magenta));
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+}
+
+.sub{
+  font-size:14px;
+  color:var(--muted);
+  margin-bottom:0;
+  line-height:1.7;
+}
+
+.section-title{
+  font-family:'Orbitron',sans-serif;
+  font-size:11px;
+  letter-spacing:0.24em;
+  color:var(--gold);
+  text-transform:uppercase;
+  margin-bottom:14px;
+}
+
+.panel{
+  background:linear-gradient(180deg, var(--navy-panel), var(--navy));
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:20px;
+  margin-bottom:16px;
+  position:relative;
+  overflow:hidden;
+}
+.panel::before{
+  content:'';
+  position:absolute; top:0; left:0; right:0; height:1.5px;
+  background:linear-gradient(90deg, var(--gold), var(--magenta), var(--gold));
+  opacity:0.4;
+}
+
+.dropzone{
+  border:1.5px dashed var(--line);
+  border-radius:12px;
+  padding:36px 16px;
+  text-align:center;
+  cursor:pointer;
+  transition:border-color .2s, background .2s;
+}
+.dropzone:hover, .dropzone.drag{
+  border-color:var(--gold);
+  background:rgba(224,201,146,0.03);
+}
+.dropzone .icon{
+  font-size:28px;
+  margin-bottom:10px;
+  display:block;
+}
+.dropzone .label{
+  font-family:'Orbitron',sans-serif;
+  font-size:13px;
+  letter-spacing:0.06em;
+  color:var(--gold-bright);
+  margin-bottom:4px;
+}
+.dropzone .hint{
+  font-size:12px;
+  color:var(--muted);
+}
+input[type=file]{display:none;}
+
+video{
+  width:100%;
+  border-radius:8px;
+  display:block;
+  margin-top:14px;
+  background:#000;
+  max-height:340px;
+}
+
+.filename{
+  font-size:12px;
+  color:var(--muted);
+  margin-top:10px;
+  word-break:break-all;
+}
+
+.btn{
+  font-family:'Orbitron',sans-serif;
+  font-size:13px;
+  letter-spacing:0.06em;
+  font-weight:700;
+  width:100%;
+  padding:13px;
+  border-radius:10px;
+  border:none;
+  cursor:pointer;
+  background:linear-gradient(90deg, var(--gold), var(--gold-bright));
+  color:#2a2416;
+  margin-top:16px;
+  transition:transform .15s, box-shadow .15s;
+}
+.btn:hover:not(:disabled){
+  transform:translateY(-1px);
+  box-shadow:0 4px 14px rgba(224,201,146,0.18);
+}
+.btn:disabled{
+  opacity:0.4;
+  cursor:default;
+}
+
+.scan-status{
+  display:none;
+  margin-top:16px;
+}
+.scan-status.active{display:block;}
+
+.scan-label{
+  display:flex;
+  justify-content:space-between;
+  font-size:12px;
+  color:var(--muted);
+  margin-bottom:6px;
+  font-family:'Orbitron',sans-serif;
+  letter-spacing:0.05em;
+}
+
+.bar-track{
+  height:8px;
+  border-radius:5px;
+  background:rgba(255,255,255,0.06);
+  overflow:hidden;
+  border:1px solid var(--line);
+}
+.bar-fill{
+  height:100%;
+  width:0%;
+  background:linear-gradient(90deg, var(--magenta), var(--gold));
+  transition:width .3s ease;
+}
+
+.result{
+  display:none;
+}
+.result.active{display:block;}
+
+.result-title{
+  font-family:'Orbitron',sans-serif;
+  font-size:12px;
+  letter-spacing:0.12em;
+  color:var(--muted);
+  margin-bottom:14px;
+  text-transform:uppercase;
+}
+
+.missions{
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  margin-bottom:18px;
+}
+.mission-row{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:9px 12px;
+  background:rgba(255,255,255,0.03);
+  border:1px solid rgba(255,255,255,0.06);
+  border-radius:7px;
+  font-size:13px;
+}
+.mission-row .name{color:var(--text);}
+.mission-row .val{
+  font-family:'Orbitron',sans-serif;
+  color:var(--gold-bright);
+  font-weight:700;
+}
+
+.totals{
+  border-top:1px solid var(--line);
+  padding-top:16px;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+.total-row{
+  display:flex;
+  justify-content:space-between;
+  align-items:baseline;
+}
+.total-row .tlabel{
+  font-size:12px;
+  color:var(--muted);
+  letter-spacing:0.04em;
+}
+.total-row .tval{
+  font-family:'Orbitron',sans-serif;
+  font-weight:700;
+  font-size:15px;
+}
+.total-row.big .tval{
+  font-size:26px;
+  font-weight:900;
+  background:linear-gradient(90deg, var(--gold-bright), var(--magenta));
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+}
+.rate-note{
+  font-size:11px;
+  color:var(--muted);
+  margin-top:10px;
+}
+
+.empty-note{
+  font-size:13px;
+  color:var(--muted);
+  text-align:center;
+  padding:8px 0;
+}
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="brand"><span class="mark"></span>RPG ACADEMY</div>
+  <a class="nav-link" href="#tool">スキャナーを使う</a>
+</header>
+
+<div class="hero">
+  <div class="eyebrow">QUEST SCANNER</div>
+  <h1>ウィークリーミッション換算</h1>
+  <div class="sub">画面録画をアップロードするだけで、映っているウィークリーミッションのUSD報酬をAIが読み取り、合計を日本円に換算します。</div>
+</div>
+
+<section>
+  <div class="steps">
+    <div class="step-card">
+      <div class="step-num">01</div>
+      <div class="step-title">動画をアップロード</div>
+      <div class="step-desc">画面録画やスクショ動画をそのままドロップ。</div>
+    </div>
+    <div class="step-card">
+      <div class="step-num">02</div>
+      <div class="step-title">AIが自動で読み取り</div>
+      <div class="step-desc">フレームを抽出し、ミッションとUSD報酬を認識。</div>
+    </div>
+    <div class="step-card">
+      <div class="step-num">03</div>
+      <div class="step-title">円換算で確認</div>
+      <div class="step-desc">合計USDと最新レートでの日本円を表示。</div>
+    </div>
+  </div>
+</section>
+
+<section id="tool">
+<div class="frame">
+  <div class="panel">
+    <div id="dropzone" class="dropzone">
+      <span class="icon">🎬</span>
+      <div class="label">動画をドロップ / タップして選択</div>
+      <div class="hint">MP4・MOV など</div>
+    </div>
+    <input type="file" id="fileInput" accept="video/*">
+    <video id="preview" style="display:none;" controls muted playsinline webkit-playsinline></video>
+    <div id="filename" class="filename"></div>
+    <button class="btn" id="scanBtn" disabled>ミッションを読み取る</button>
+
+    <div class="scan-status" id="scanStatus">
+      <div class="scan-label"><span id="scanLabel">フレーム抽出中...</span><span id="scanPct">0%</span></div>
+      <div class="bar-track"><div class="bar-fill" id="scanBar"></div></div>
+    </div>
+  </div>
+
+  <div class="panel result" id="resultPanel">
+    <div class="result-title">検出されたミッション</div>
+    <div class="missions" id="missionList"></div>
+    <div class="totals">
+      <div class="total-row">
+        <div class="tlabel">合計 (USD)</div>
+        <div class="tval" id="totalUsd">$0.00</div>
+      </div>
+      <div class="total-row big">
+        <div class="tlabel">日本円換算</div>
+        <div class="tval" id="totalJpy">¥0</div>
+      </div>
+    </div>
+    <div class="rate-note" id="rateNote"></div>
+  </div>
+</div>
+</section>
+
+<footer class="site-footer">RPG ACADEMY / QUEST SCANNER</footer>
+
+<canvas id="canvas" style="display:none;"></canvas>
+
+<script>
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('fileInput');
+const preview = document.getElementById('preview');
+const filenameEl = document.getElementById('filename');
+const scanBtn = document.getElementById('scanBtn');
+const scanStatus = document.getElementById('scanStatus');
+const scanLabel = document.getElementById('scanLabel');
+const scanPct = document.getElementById('scanPct');
+const scanBar = document.getElementById('scanBar');
+const resultPanel = document.getElementById('resultPanel');
+const missionList = document.getElementById('missionList');
+const totalUsdEl = document.getElementById('totalUsd');
+const totalJpyEl = document.getElementById('totalJpy');
+const rateNote = document.getElementById('rateNote');
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+let currentFile = null;
+
+dropzone.addEventListener('click', () => fileInput.click());
+dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('drag'); });
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag'));
+dropzone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropzone.classList.remove('drag');
+  if (e.dataTransfer.files.length) loadFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', e => {
+  if (e.target.files.length) loadFile(e.target.files[0]);
+});
+
+function withTimeout(promise, ms, message){
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(message)), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+function loadFile(file){
+  currentFile = file;
+  filenameEl.textContent = file.name;
+  filenameEl.textContent = file.name + '（読み込み中...）';
+  scanBtn.disabled = true;
+  resultPanel.classList.remove('active');
+
+  const reader = new FileReader();
+  reader.onload = () => {
+    preview.src = reader.result;
+    preview.load();
+    preview.style.display = 'block';
+    filenameEl.textContent = file.name;
+    scanBtn.disabled = false;
+  };
+  reader.onerror = () => {
+    filenameEl.textContent = file.name + '（読み込みに失敗しました）';
+  };
+  reader.readAsDataURL(file);
+}
+
+function setProgress(pct, label){
+  scanStatus.classList.add('active');
+  scanBar.style.width = pct + '%';
+  scanPct.textContent = Math.round(pct) + '%';
+  if (label) scanLabel.textContent = label;
+}
+
+function resolveDuration(video){
+  return new Promise((resolve) => {
+    if (isFinite(video.duration) && video.duration > 0){
+      resolve(video.duration);
+      return;
+    }
+    // Some files (e.g. iOS screen recordings) report Infinity until forced to seek near the end.
+    const onTimeUpdate = () => {
+      video.removeEventListener('timeupdate', onTimeUpdate);
+      const d = isFinite(video.duration) ? video.duration : 0;
+      video.currentTime = 0;
+      resolve(d);
+    };
+    video.addEventListener('timeupdate', onTimeUpdate);
+    video.currentTime = 1e10;
+    setTimeout(() => {
+      video.removeEventListener('timeupdate', onTimeUpdate);
+      resolve(isFinite(video.duration) ? video.duration : 0);
+    }, 4000);
+  });
+}
+
+function extractFrames(video, frameCount, duration){
+  return new Promise((resolve, reject) => {
+    const frames = [];
+    if (!duration || !isFinite(duration) || duration <= 0){
+      reject(new Error('動画の長さを取得できません'));
+      return;
+    }
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const times = [];
+    for (let i = 0; i < frameCount; i++){
+      times.push((duration * (i + 0.5)) / frameCount);
+    }
+    let idx = 0;
+    let frameTimer = null;
+
+    function captureNext(){
+      if (idx >= times.length){
+        resolve(frames);
+        return;
+      }
+      clearTimeout(frameTimer);
+      frameTimer = setTimeout(() => {
+        // This frame's seek never resolved; skip it and continue rather than hang forever.
+        idx++;
+        setProgress(10 + (idx / times.length) * 40, `フレーム抽出中 (${idx}/${times.length})`);
+        captureNext();
+      }, 6000);
+      video.currentTime = times[idx];
+    }
+
+    video.addEventListener('seeked', function onSeeked(){
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          clearTimeout(frameTimer);
+          try {
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            frames.push(canvas.toDataURL('image/jpeg', 0.75).split(',')[1]);
+          } catch(e) { /* skip unreadable frame */ }
+          idx++;
+          setProgress(10 + (idx / times.length) * 40, `フレーム抽出中 (${idx}/${times.length})`);
+          captureNext();
+        });
+      });
+    });
+
+    video.addEventListener('error', () => reject(new Error('動画の読み込みに失敗しました')));
+    captureNext();
+  });
+}
+
+async function analyzeFrames(frames){
+  setProgress(55, 'AIがテキストを解析中...');
+  const content = [
+    { type: 'text', text: 'この動画から抽出した複数フレームの画像です。画面内に表示されている「ウィークリーミッション」の一覧と、それぞれに対応するUSD金額（報酬額）を探してください。同じミッションが複数フレームに重複して映っている場合は1回だけ数えてください。見つかった場合は、他のテキストは一切含めず、次のJSON形式のみで答えてください:\n{"missions":[{"name":"ミッション名","usd":数値},...]}\nUSD金額が見当たらない場合は {"missions":[]} とだけ答えてください。' }
+  ];
+  frames.forEach(f => {
+    content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: f } });
+  });
+
+  const response = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-6',
+      max_tokens: 1000,
+      messages: [{ role: 'user', content }]
+    })
+  });
+
+  const data = await response.json();
+  const textBlock = (data.content || []).find(b => b.type === 'text');
+  if (!textBlock) throw new Error('解析結果を取得できませんでした');
+  const clean = textBlock.text.replace(/```json|```/g, '').trim();
+  return JSON.parse(clean);
+}
+
+async function fetchRate(){
+  try {
+    const res = await fetch('https://api.exchangerate-api.com/v4/latest/USD');
+    const data = await res.json();
+    if (data && data.rates && data.rates.JPY) return data.rates.JPY;
+  } catch(e) {}
+  return null;
+}
+
+scanBtn.addEventListener('click', async () => {
+  if (!currentFile) return;
+  scanBtn.disabled = true;
+  resultPanel.classList.remove('active');
+  setProgress(2, '動画を読み込み中...');
+  let succeeded = false;
+
+  try {
+    await withTimeout(new Promise((res, rej) => {
+      if (preview.readyState >= 1) return res();
+      preview.addEventListener('loadedmetadata', res, { once: true });
+      preview.addEventListener('error', () => rej(new Error('動画の読み込みに失敗しました')), { once: true });
+    }), 10000, 'この動画を読み込めませんでした。形式に対応していない可能性があります');
+
+    const wasMuted = preview.muted;
+    preview.muted = true;
+    setProgress(3, '動画を準備中...');
+    try {
+      await preview.play();
+      preview.pause();
+    } catch(e) { /* autoplay may be blocked; seeking usually still works */ }
+    setProgress(5, '動画の長さを確認中...');
+    const duration = await resolveDuration(preview);
+    if (!duration){
+      throw new Error('動画の長さを取得できません');
+    }
+    const frameCount = Math.min(12, Math.max(4, Math.round(duration)));
+    const frames = await extractFrames(preview, frameCount, duration);
+    preview.muted = wasMuted;
+
+    const parsed = await analyzeFrames(frames);
+    setProgress(85, '為替レート取得中...');
+    const rate = await fetchRate();
+    setProgress(100, '完了');
+
+    const missions = (parsed.missions || []).filter(m => typeof m.usd === 'number');
+    missionList.innerHTML = '';
+    if (missions.length === 0){
+      missionList.innerHTML = '<div class="empty-note">USD金額を含むミッションが見つかりませんでした</div>';
+    } else {
+      missions.forEach(m => {
+        const row = document.createElement('div');
+        row.className = 'mission-row';
+        row.innerHTML = `<span class="name">${m.name || 'ミッション'}</span><span class="val">$${m.usd.toFixed(2)}</span>`;
+        missionList.appendChild(row);
+      });
+    }
+
+    const totalUsd = missions.reduce((s, m) => s + m.usd, 0);
+    totalUsdEl.textContent = `$${totalUsd.toFixed(2)}`;
+
+    if (rate){
+      const jpy = totalUsd * rate;
+      totalJpyEl.textContent = `¥${Math.round(jpy).toLocaleString('ja-JP')}`;
+      rateNote.textContent = `為替レート: 1USD = ${rate.toFixed(2)}円`;
+    } else {
+      totalJpyEl.textContent = '取得できませんでした';
+      rateNote.textContent = '為替レートの取得に失敗しました';
+    }
+
+    resultPanel.classList.add('active');
+    succeeded = true;
+  } catch (err){
+    scanLabel.textContent = (err && err.message) ? err.message : 'エラーが発生しました。もう一度お試しください。';
+    scanPct.textContent = '';
+    scanBar.style.width = '0%';
+  } finally {
+    scanBtn.disabled = false;
+    if (succeeded){
+      setTimeout(() => { scanStatus.classList.remove('active'); }, 1200);
+    }
+  }
+});
+</script>
+</body>
+</html>
