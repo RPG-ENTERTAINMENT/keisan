@@ -214,6 +214,20 @@ h1{
 }
 input[type=file]{display:none;}
 
+.key-input{
+  width:100%;
+  margin-top:14px;
+  padding:11px 12px;
+  border-radius:8px;
+  border:1px solid var(--line);
+  background:rgba(255,255,255,0.04);
+  color:var(--text);
+  font-size:13px;
+  font-family:'Noto Sans JP',sans-serif;
+}
+.key-input::placeholder{color:var(--muted);}
+.key-input:focus{outline:none;border-color:var(--gold);}
+
 video{
   width:100%;
   border-radius:8px;
@@ -369,34 +383,7 @@ video{
 
 <header class="site-header">
   <div class="brand"><span class="mark"></span>RPG ACADEMY</div>
-  <a class="nav-link" href="#tool">スキャナーを使う</a>
 </header>
-
-<div class="hero">
-  <div class="eyebrow">QUEST SCANNER</div>
-  <h1>ウィークリーミッション換算</h1>
-  <div class="sub">画面録画をアップロードするだけで、映っているウィークリーミッションのUSD報酬をAIが読み取り、合計を日本円に換算します。</div>
-</div>
-
-<section>
-  <div class="steps">
-    <div class="step-card">
-      <div class="step-num">01</div>
-      <div class="step-title">動画をアップロード</div>
-      <div class="step-desc">画面録画やスクショ動画をそのままドロップ。</div>
-    </div>
-    <div class="step-card">
-      <div class="step-num">02</div>
-      <div class="step-title">AIが自動で読み取り</div>
-      <div class="step-desc">フレームを抽出し、ミッションとUSD報酬を認識。</div>
-    </div>
-    <div class="step-card">
-      <div class="step-num">03</div>
-      <div class="step-title">円換算で確認</div>
-      <div class="step-desc">合計USDと最新レートでの日本円を表示。</div>
-    </div>
-  </div>
-</section>
 
 <section id="tool">
 <div class="frame">
@@ -409,6 +396,7 @@ video{
     <input type="file" id="fileInput" accept="video/*">
     <video id="preview" style="display:none;" controls muted playsinline webkit-playsinline></video>
     <div id="filename" class="filename"></div>
+    <input type="password" id="apiKey" class="key-input" placeholder="Anthropic APIキー（sk-ant-...）" autocomplete="off">
     <button class="btn" id="scanBtn" disabled>ミッションを読み取る</button>
 
     <div class="scan-status" id="scanStatus">
@@ -620,15 +608,35 @@ async function analyzeFrames(frames){
     content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: f } });
   });
 
-  const response = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      model: 'claude-sonnet-4-6',
-      max_tokens: 1000,
-      messages: [{ role: 'user', content }]
-    })
-  });
+  const headers = { 'Content-Type': 'application/json' };
+  const key = document.getElementById('apiKey').value.trim();
+  if (key){
+    headers['x-api-key'] = key;
+    headers['anthropic-version'] = '2023-06-01';
+    headers['anthropic-dangerous-direct-browser-access'] = 'true';
+  }
+
+  let response;
+  try {
+    response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content }]
+      })
+    });
+  } catch(e) {
+    throw new Error(key ? 'APIに接続できませんでした。通信環境を確認してください' : 'AI解析にはAPIキーが必要です。上の欄に入力してください');
+  }
+
+  if (!response.ok){
+    if (response.status === 401 || response.status === 403){
+      throw new Error(key ? 'APIキーが無効です。確認してください' : 'AI解析にはAPIキーが必要です。上の欄に入力してください');
+    }
+    throw new Error('AI解析に失敗しました（' + response.status + '）');
+  }
 
   const data = await response.json();
   const textBlock = (data.content || []).find(b => b.type === 'text');
