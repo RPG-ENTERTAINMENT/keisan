@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ウィークリーミッション換算スキャナー</title>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Roboto+Mono:wght@500;700&family=Noto+Sans+JP:wght@400;500;700;900&display=swap');
 
 :root{
   --navy-deep:#12161f;
@@ -214,9 +214,13 @@ h1{
 }
 input[type=file]{display:none;}
 
-.key-input{
-  width:100%;
+.key-row{
+  display:flex;
+  gap:8px;
   margin-top:14px;
+}
+.key-input{
+  flex:1;
   padding:11px 12px;
   border-radius:8px;
   border:1px solid var(--line);
@@ -227,6 +231,28 @@ input[type=file]{display:none;}
 }
 .key-input::placeholder{color:var(--muted);}
 .key-input:focus{outline:none;border-color:var(--gold);}
+.paste-btn{
+  flex:none;
+  padding:0 14px;
+  border-radius:8px;
+  border:1px solid var(--line);
+  background:rgba(255,255,255,0.06);
+  color:var(--gold-bright);
+  font-size:12px;
+  font-family:'Noto Sans JP',sans-serif;
+  cursor:pointer;
+}
+.paste-btn:hover{background:rgba(255,255,255,0.1);}
+.remember-row{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  margin-top:8px;
+  font-size:12px;
+  color:var(--muted);
+  cursor:pointer;
+}
+.remember-row input{accent-color:var(--gold);}
 
 video{
   width:100%;
@@ -243,6 +269,45 @@ video{
   margin-top:10px;
   word-break:break-all;
 }
+
+.file-list{
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  margin-top:12px;
+}
+.file-item{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  padding:8px 10px;
+  background:rgba(255,255,255,0.03);
+  border:1px solid rgba(255,255,255,0.06);
+  border-radius:7px;
+  font-size:12px;
+  color:var(--muted);
+}
+.file-item .fname{
+  word-break:break-all;
+  flex:1;
+}
+.file-item .fstatus{
+  flex:none;
+  font-size:11px;
+  color:var(--gold);
+}
+.file-item .remove{
+  flex:none;
+  background:none;
+  border:none;
+  color:var(--muted);
+  font-size:16px;
+  cursor:pointer;
+  padding:0 4px;
+  line-height:1;
+}
+.file-item .remove:hover{color:var(--text);}
 
 .btn{
   font-family:'Orbitron',sans-serif;
@@ -266,6 +331,16 @@ video{
 .btn:disabled{
   opacity:0.4;
   cursor:default;
+}
+
+.btn-secondary{
+  background:rgba(255,255,255,0.06);
+  color:var(--gold-bright);
+  border:1px solid var(--line);
+}
+.btn-secondary:hover:not(:disabled){
+  box-shadow:none;
+  background:rgba(255,255,255,0.1);
 }
 
 .scan-status{
@@ -330,9 +405,11 @@ video{
 }
 .mission-row .name{color:var(--text);}
 .mission-row .val{
-  font-family:'Orbitron',sans-serif;
+  font-family:'Roboto Mono',monospace;
   color:var(--gold-bright);
   font-weight:700;
+  font-size:14px;
+  letter-spacing:0;
 }
 
 .month-header{
@@ -348,8 +425,8 @@ video{
 }
 .month-header:first-child{margin-top:0;}
 .month-header .val{
-  font-family:'Orbitron',sans-serif;
-  font-size:12px;
+  font-family:'Roboto Mono',monospace;
+  font-size:13px;
   color:var(--gold-bright);
 }
 
@@ -371,13 +448,13 @@ video{
   letter-spacing:0.04em;
 }
 .total-row .tval{
-  font-family:'Orbitron',sans-serif;
+  font-family:'Roboto Mono',monospace;
   font-weight:700;
-  font-size:15px;
+  font-size:16px;
 }
 .total-row.big .tval{
-  font-size:26px;
-  font-weight:900;
+  font-size:28px;
+  font-weight:700;
   background:linear-gradient(90deg, var(--gold-bright), var(--magenta));
   -webkit-background-clip:text;
   background-clip:text;
@@ -409,12 +486,16 @@ video{
     <div id="dropzone" class="dropzone">
       <span class="icon">🎬</span>
       <div class="label">動画をドロップ / タップして選択</div>
-      <div class="hint">MP4・MOV など</div>
+      <div class="hint">MP4・MOV など（最大10本まとめてOK）</div>
     </div>
-    <input type="file" id="fileInput" accept="video/*">
-    <video id="preview" style="display:none;" controls muted playsinline webkit-playsinline></video>
-    <div id="filename" class="filename"></div>
-    <input type="password" id="apiKey" class="key-input" placeholder="Anthropic APIキー（sk-ant-...）" autocomplete="off">
+    <input type="file" id="fileInput" accept="video/*" multiple>
+    <div id="fileList" class="file-list"></div>
+    <video id="worker" style="display:none;" muted playsinline webkit-playsinline></video>
+    <div class="key-row">
+      <input type="password" id="apiKey" class="key-input" placeholder="Anthropic APIキー（sk-ant-...）" autocomplete="off">
+      <button type="button" class="paste-btn" id="pasteBtn">貼り付け</button>
+    </div>
+    <label class="remember-row"><input type="checkbox" id="rememberKey"> この端末にキーを保存する</label>
     <button class="btn" id="scanBtn" disabled>ミッションを読み取る</button>
 
     <div class="scan-status" id="scanStatus">
@@ -437,6 +518,7 @@ video{
       </div>
     </div>
     <div class="rate-note" id="rateNote"></div>
+    <button class="btn btn-secondary" id="copyBtn">結果をコピー</button>
   </div>
 </div>
 </section>
@@ -448,8 +530,8 @@ video{
 <script>
 const dropzone = document.getElementById('dropzone');
 const fileInput = document.getElementById('fileInput');
-const preview = document.getElementById('preview');
-const filenameEl = document.getElementById('filename');
+const worker = document.getElementById('worker');
+const fileListEl = document.getElementById('fileList');
 const scanBtn = document.getElementById('scanBtn');
 const scanStatus = document.getElementById('scanStatus');
 const scanLabel = document.getElementById('scanLabel');
@@ -463,7 +545,75 @@ const rateNote = document.getElementById('rateNote');
 const canvas = document.getElementById('canvas');
 const ctx = canvas.getContext('2d');
 
-let currentFile = null;
+const MAX_FILES = 10;
+let files = [];
+let copyText = '';
+
+// --- API key: paste button & optional on-device save ---
+const apiKeyEl = document.getElementById('apiKey');
+const pasteBtn = document.getElementById('pasteBtn');
+const rememberKey = document.getElementById('rememberKey');
+const KEY_STORAGE = 'rpg_scanner_api_key';
+
+try {
+  const saved = localStorage.getItem(KEY_STORAGE);
+  if (saved){
+    apiKeyEl.value = saved;
+    rememberKey.checked = true;
+  }
+} catch(e) {}
+
+function persistKey(){
+  try {
+    if (rememberKey.checked && apiKeyEl.value.trim()){
+      localStorage.setItem(KEY_STORAGE, apiKeyEl.value.trim());
+    } else {
+      localStorage.removeItem(KEY_STORAGE);
+    }
+  } catch(e) {}
+}
+apiKeyEl.addEventListener('input', persistKey);
+rememberKey.addEventListener('change', persistKey);
+
+pasteBtn.addEventListener('click', async () => {
+  try {
+    const text = await navigator.clipboard.readText();
+    if (text && text.trim()){
+      apiKeyEl.value = text.trim();
+      persistKey();
+      pasteBtn.textContent = '✓';
+      setTimeout(() => { pasteBtn.textContent = '貼り付け'; }, 1500);
+      return;
+    }
+  } catch(e) {}
+  // Clipboard read not available/denied: focus the field so the user can long-press to paste
+  apiKeyEl.focus();
+  pasteBtn.textContent = '長押しで貼付';
+  setTimeout(() => { pasteBtn.textContent = '貼り付け'; }, 2000);
+});
+
+const copyBtn = document.getElementById('copyBtn');
+copyBtn.addEventListener('click', async () => {
+  if (!copyText) return;
+  let ok = false;
+  try {
+    await navigator.clipboard.writeText(copyText);
+    ok = true;
+  } catch(e) {
+    // Fallback for browsers without clipboard API permission
+    const ta = document.createElement('textarea');
+    ta.value = copyText;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    try { ok = document.execCommand('copy'); } catch(e2) {}
+    document.body.removeChild(ta);
+  }
+  copyBtn.textContent = ok ? 'コピーしました ✓' : 'コピーできませんでした';
+  setTimeout(() => { copyBtn.textContent = '結果をコピー'; }, 2000);
+});
 
 dropzone.addEventListener('click', () => fileInput.click());
 dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('drag'); });
@@ -471,11 +621,96 @@ dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag'));
 dropzone.addEventListener('drop', e => {
   e.preventDefault();
   dropzone.classList.remove('drag');
-  if (e.dataTransfer.files.length) loadFile(e.dataTransfer.files[0]);
+  if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
 });
 fileInput.addEventListener('change', e => {
-  if (e.target.files.length) loadFile(e.target.files[0]);
+  if (e.target.files.length) addFiles(e.target.files);
+  fileInput.value = '';
 });
+
+function addFiles(fileList){
+  for (const f of fileList){
+    if (files.length >= MAX_FILES) break;
+    files.push({ file: f, status: '' });
+  }
+  renderFileList();
+  scanBtn.disabled = files.length === 0;
+  resultPanel.classList.remove('active');
+}
+
+function renderFileList(){
+  fileListEl.innerHTML = '';
+  files.forEach((entry, i) => {
+    const row = document.createElement('div');
+    row.className = 'file-item';
+    const name = document.createElement('span');
+    name.className = 'fname';
+    name.textContent = entry.file.name;
+    const status = document.createElement('span');
+    status.className = 'fstatus';
+    status.textContent = entry.status;
+    const btn = document.createElement('button');
+    btn.className = 'remove';
+    btn.textContent = '×';
+    btn.addEventListener('click', () => {
+      files.splice(i, 1);
+      renderFileList();
+      scanBtn.disabled = files.length === 0;
+    });
+    row.appendChild(name);
+    row.appendChild(status);
+    row.appendChild(btn);
+    fileListEl.appendChild(row);
+  });
+  if (files.length >= MAX_FILES){
+    const note = document.createElement('div');
+    note.className = 'filename';
+    note.textContent = `最大${MAX_FILES}本まで選択できます`;
+    fileListEl.appendChild(note);
+  }
+}
+
+function setFileStatus(i, text){
+  if (files[i]) files[i].status = text;
+  renderFileList();
+}
+
+// Load a file into the hidden worker video. Tries blob URL first, then data URL.
+function loadIntoWorker(file){
+  return new Promise((resolve, reject) => {
+    let triedFallback = false;
+    let failTimer = null;
+
+    const cleanup = () => {
+      clearTimeout(failTimer);
+      worker.removeEventListener('loadedmetadata', onReady);
+      worker.removeEventListener('error', onFail);
+    };
+    const onReady = () => { cleanup(); resolve(); };
+    const onFail = () => {
+      cleanup();
+      if (!triedFallback){
+        triedFallback = true;
+        const reader = new FileReader();
+        reader.onload = () => { attach(); worker.src = reader.result; worker.load(); };
+        reader.onerror = () => reject(new Error('読み込みに失敗しました'));
+        reader.readAsDataURL(file);
+      } else {
+        reject(new Error('この動画形式を再生できません'));
+      }
+    };
+    const attach = () => {
+      worker.addEventListener('loadedmetadata', onReady, { once: true });
+      worker.addEventListener('error', onFail, { once: true });
+      clearTimeout(failTimer);
+      failTimer = setTimeout(onFail, 15000);
+    };
+
+    attach();
+    worker.src = URL.createObjectURL(file);
+    worker.load();
+  });
+}
 
 function withTimeout(promise, ms, message){
   let timer;
@@ -483,58 +718,6 @@ function withTimeout(promise, ms, message){
     timer = setTimeout(() => reject(new Error(message)), ms);
   });
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
-}
-
-function loadFile(file){
-  currentFile = file;
-  filenameEl.textContent = file.name + '（読み込み中...）';
-  scanBtn.disabled = true;
-  resultPanel.classList.remove('active');
-  preview.style.display = 'block';
-
-  let triedFallback = false;
-
-  const onReady = () => {
-    cleanup();
-    filenameEl.textContent = file.name;
-    scanBtn.disabled = false;
-  };
-  const onFail = () => {
-    cleanup();
-    if (!triedFallback){
-      triedFallback = true;
-      // Fallback: embed as data URL (works in restricted environments that block blob:)
-      const reader = new FileReader();
-      reader.onload = () => {
-        attach();
-        preview.src = reader.result;
-        preview.load();
-      };
-      reader.onerror = () => {
-        filenameEl.textContent = file.name + '（読み込みに失敗しました）';
-      };
-      reader.readAsDataURL(file);
-    } else {
-      filenameEl.textContent = file.name + '（この動画形式を再生できません）';
-    }
-  };
-  let failTimer = null;
-  const cleanup = () => {
-    clearTimeout(failTimer);
-    preview.removeEventListener('loadedmetadata', onReady);
-    preview.removeEventListener('error', onFail);
-  };
-  const attach = () => {
-    preview.addEventListener('loadedmetadata', onReady, { once: true });
-    preview.addEventListener('error', onFail, { once: true });
-    clearTimeout(failTimer);
-    failTimer = setTimeout(onFail, 15000);
-  };
-
-  // Primary: blob URL (standard approach, fast even for large videos)
-  attach();
-  preview.src = URL.createObjectURL(file);
-  preview.load();
 }
 
 function setProgress(pct, label){
@@ -566,7 +749,7 @@ function resolveDuration(video){
   });
 }
 
-function extractFrames(video, frameCount, duration){
+function extractFrames(video, frameCount, duration, onFrame){
   return new Promise((resolve, reject) => {
     const frames = [];
     if (!duration || !isFinite(duration) || duration <= 0){
@@ -582,8 +765,13 @@ function extractFrames(video, frameCount, duration){
     let idx = 0;
     let frameTimer = null;
 
+    function report(){
+      if (onFrame) onFrame(idx, times.length);
+    }
+
     function captureNext(){
       if (idx >= times.length){
+        video.removeEventListener('seeked', onSeeked);
         resolve(frames);
         return;
       }
@@ -591,13 +779,13 @@ function extractFrames(video, frameCount, duration){
       frameTimer = setTimeout(() => {
         // This frame's seek never resolved; skip it and continue rather than hang forever.
         idx++;
-        setProgress(10 + (idx / times.length) * 40, `フレーム抽出中 (${idx}/${times.length})`);
+        report();
         captureNext();
       }, 6000);
       video.currentTime = times[idx];
     }
 
-    video.addEventListener('seeked', function onSeeked(){
+    function onSeeked(){
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           clearTimeout(frameTimer);
@@ -606,12 +794,13 @@ function extractFrames(video, frameCount, duration){
             frames.push(canvas.toDataURL('image/jpeg', 0.75).split(',')[1]);
           } catch(e) { /* skip unreadable frame */ }
           idx++;
-          setProgress(10 + (idx / times.length) * 40, `フレーム抽出中 (${idx}/${times.length})`);
+          report();
           captureNext();
         });
       });
-    });
+    }
 
+    video.addEventListener('seeked', onSeeked);
     video.addEventListener('error', () => reject(new Error('動画の読み込みに失敗しました')));
     captureNext();
   });
@@ -620,7 +809,7 @@ function extractFrames(video, frameCount, duration){
 async function analyzeFrames(frames){
   setProgress(55, 'AIがテキストを解析中...');
   const content = [
-    { type: 'text', text: 'この動画から抽出した複数フレームの画像です。画面内に表示されている「ウィークリーミッション」の報酬履歴と、それぞれのUSD金額・日付を探してください。「LIVEごとのミッション」など他の種類の報酬は含めず、ウィークリーミッションのみを対象にしてください。同じ項目が複数フレームに重複して映っている場合は1回だけ数えてください（日付と金額が同一なら重複とみなす）。見つかった場合は、他のテキストは一切含めず、次のJSON形式のみで答えてください:\n{"missions":[{"name":"ミッション名","usd":数値,"month":"YYYY-MM"},...]}\n日付が読み取れない項目は "month":"不明" としてください。USD金額が見当たらない場合は {"missions":[]} とだけ答えてください。' }
+    { type: 'text', text: 'これは1本または複数本の動画から抽出したフレーム画像です。画面内に表示されている「ウィークリーミッション」の報酬履歴と、それぞれのUSD金額・日付を探してください。「LIVEごとのミッション」など他の種類の報酬は含めず、ウィークリーミッションのみを対象にしてください。同じ項目が複数のフレームや複数の動画に重複して映っている場合は1回だけ数えてください（日付と金額が同一なら重複とみなす）。見つかった場合は、他のテキストは一切含めず、次のJSON形式のみで答えてください:\n{"missions":[{"name":"ミッション名","usd":数値,"month":"YYYY-MM"},...]}\n日付が読み取れない項目は "month":"不明" としてください。USD金額が見当たらない場合は {"missions":[]} とだけ答えてください。' }
   ];
   frames.forEach(f => {
     content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: f } });
@@ -673,42 +862,55 @@ async function fetchRate(){
 }
 
 scanBtn.addEventListener('click', async () => {
-  if (!currentFile) return;
+  if (files.length === 0) return;
   scanBtn.disabled = true;
   resultPanel.classList.remove('active');
   setProgress(2, '動画を読み込み中...');
   let succeeded = false;
 
   try {
-    await withTimeout(new Promise((res, rej) => {
-      if (preview.readyState >= 1) return res();
-      preview.addEventListener('loadedmetadata', res, { once: true });
-      preview.addEventListener('error', () => rej(new Error('動画の読み込みに失敗しました')), { once: true });
-    }), 10000, 'この動画を読み込めませんでした。形式に対応していない可能性があります');
+    // Cap total frames so the API payload stays reasonable across up to 10 videos.
+    const perVideo = Math.max(3, Math.min(12, Math.floor(40 / files.length)));
+    const allFrames = [];
+    const failed = [];
+    const extractSpan = 60; // % of the bar dedicated to extraction
 
-    const wasMuted = preview.muted;
-    preview.muted = true;
-    setProgress(3, '動画を準備中...');
-    try {
-      await preview.play();
-      preview.pause();
-    } catch(e) { /* autoplay may be blocked; seeking usually still works */ }
-    setProgress(5, '動画の長さを確認中...');
-    const duration = await resolveDuration(preview);
-    if (!duration){
-      throw new Error('動画の長さを取得できません');
+    for (let i = 0; i < files.length; i++){
+      const base = 2 + (i / files.length) * extractSpan;
+      const span = extractSpan / files.length;
+      const fname = files[i].file.name;
+      setFileStatus(i, '処理中...');
+      setProgress(base, `動画 ${i+1}/${files.length} を読み込み中...`);
+
+      try {
+        await withTimeout(loadIntoWorker(files[i].file), 30000, '読み込みがタイムアウトしました');
+        try { await worker.play(); worker.pause(); } catch(e) {}
+        const duration = await resolveDuration(worker);
+        if (!duration) throw new Error('動画の長さを取得できません');
+
+        const frames = await extractFrames(worker, perVideo, duration, (done, total) => {
+          setProgress(base + (done / total) * span, `動画 ${i+1}/${files.length}: フレーム抽出中 (${done}/${total})`);
+        });
+        allFrames.push(...frames);
+        setFileStatus(i, `✓ ${frames.length}フレーム`);
+      } catch(e) {
+        failed.push(fname);
+        setFileStatus(i, '読み込み失敗');
+      }
     }
-    const frameCount = Math.min(12, Math.max(4, Math.round(duration)));
-    const frames = await extractFrames(preview, frameCount, duration);
-    preview.muted = wasMuted;
 
-    const parsed = await analyzeFrames(frames);
+    if (allFrames.length === 0){
+      throw new Error('どの動画も読み込めませんでした');
+    }
+
+    const parsed = await analyzeFrames(allFrames);
     setProgress(85, '為替レート取得中...');
     const rate = await fetchRate();
     setProgress(95, '集計中...');
 
     const missions = (parsed.missions || []).filter(m => typeof m.usd === 'number');
     missionList.innerHTML = '';
+    const copyLines = ['【ウィークリーミッション集計】'];
     if (missions.length === 0){
       missionList.innerHTML = '<div class="empty-note">USD金額を含むウィークリーミッションが見つかりませんでした</div>';
     } else {
@@ -727,9 +929,12 @@ scanBtn.addEventListener('click', async () => {
         let label = month;
         const mm = month.match(/^(\d{4})-(\d{2})$/);
         if (mm) label = `${mm[1]}年${parseInt(mm[2],10)}月`;
-        const jpyPart = rate ? `　¥${Math.round(monthUsd * rate).toLocaleString('ja-JP')}` : '';
+        const monthJpy = rate ? Math.round(monthUsd * rate) : null;
+        const jpyPart = monthJpy !== null ? `　¥${monthJpy.toLocaleString('ja-JP')}` : '';
         header.innerHTML = `<span>${label}</span><span class="val">$${monthUsd.toFixed(2)}${jpyPart}</span>`;
         missionList.appendChild(header);
+
+        copyLines.push(`${label}: $${monthUsd.toFixed(2)}${monthJpy !== null ? ` / ¥${monthJpy.toLocaleString('ja-JP')}` : ''}（${items.length}件）`);
 
         items.forEach(m => {
           const row = document.createElement('div');
@@ -743,13 +948,24 @@ scanBtn.addEventListener('click', async () => {
     const totalUsd = missions.reduce((s, m) => s + m.usd, 0);
     totalUsdEl.textContent = `$${totalUsd.toFixed(2)}`;
 
+    copyLines.push('----------------');
+    copyLines.push(`合計: $${totalUsd.toFixed(2)}`);
+
     if (rate){
       const jpy = totalUsd * rate;
       totalJpyEl.textContent = `¥${Math.round(jpy).toLocaleString('ja-JP')}`;
       rateNote.textContent = `為替レート: 1USD = ${rate.toFixed(2)}円`;
+      copyLines.push(`日本円換算: ¥${Math.round(jpy).toLocaleString('ja-JP')}`);
+      copyLines.push(`（1USD = ${rate.toFixed(2)}円）`);
     } else {
       totalJpyEl.textContent = '取得できませんでした';
       rateNote.textContent = '為替レートの取得に失敗しました';
+    }
+
+    copyText = copyLines.join('\n');
+
+    if (failed.length){
+      rateNote.textContent += `　※読み込めなかった動画: ${failed.length}本`;
     }
 
     resultPanel.classList.add('active');
