@@ -428,7 +428,21 @@ video{
   font-family:'Roboto Mono',monospace;
   font-size:13px;
   color:var(--gold-bright);
+  margin-left:auto;
 }
+.copy-mini{
+  flex:none;
+  margin-left:8px;
+  padding:3px 9px;
+  border-radius:6px;
+  border:1px solid var(--line);
+  background:rgba(255,255,255,0.06);
+  color:var(--gold-bright);
+  font-size:11px;
+  font-family:'Noto Sans JP',sans-serif;
+  cursor:pointer;
+}
+.copy-mini:hover{background:rgba(255,255,255,0.1);}
 
 .totals{
   border-top:1px solid var(--line);
@@ -592,17 +606,14 @@ pasteBtn.addEventListener('click', async () => {
   setTimeout(() => { pasteBtn.textContent = '貼り付け'; }, 2000);
 });
 
-const copyBtn = document.getElementById('copyBtn');
-copyBtn.addEventListener('click', async () => {
-  if (!copyText) return;
+async function copyPlain(text, btn){
   let ok = false;
   try {
-    await navigator.clipboard.writeText(copyText);
+    await navigator.clipboard.writeText(text);
     ok = true;
   } catch(e) {
-    // Fallback for browsers without clipboard API permission
     const ta = document.createElement('textarea');
-    ta.value = copyText;
+    ta.value = text;
     ta.style.position = 'fixed';
     ta.style.opacity = '0';
     document.body.appendChild(ta);
@@ -611,6 +622,18 @@ copyBtn.addEventListener('click', async () => {
     try { ok = document.execCommand('copy'); } catch(e2) {}
     document.body.removeChild(ta);
   }
+  if (btn){
+    const original = btn.textContent;
+    btn.textContent = ok ? '✓' : '×';
+    setTimeout(() => { btn.textContent = original; }, 1500);
+  }
+  return ok;
+}
+
+const copyBtn = document.getElementById('copyBtn');
+copyBtn.addEventListener('click', async () => {
+  if (!copyText) return;
+  const ok = await copyPlain(copyText, null);
   copyBtn.textContent = ok ? 'コピーしました ✓' : 'コピーできませんでした';
   setTimeout(() => { copyBtn.textContent = '結果をコピー'; }, 2000);
 });
@@ -931,7 +954,23 @@ scanBtn.addEventListener('click', async () => {
         if (mm) label = `${mm[1]}年${parseInt(mm[2],10)}月`;
         const monthJpy = rate ? Math.round(monthUsd * rate) : null;
         const jpyPart = monthJpy !== null ? `　¥${monthJpy.toLocaleString('ja-JP')}` : '';
-        header.innerHTML = `<span>${label}</span><span class="val">$${monthUsd.toFixed(2)}${jpyPart}</span>`;
+
+        const left = document.createElement('span');
+        left.textContent = label;
+        const right = document.createElement('span');
+        right.className = 'val';
+        right.textContent = `$${monthUsd.toFixed(2)}${jpyPart}`;
+
+        const copyMini = document.createElement('button');
+        copyMini.className = 'copy-mini';
+        copyMini.textContent = 'コピー';
+        copyMini.title = 'この月の合計をコピー';
+        const numberToCopy = monthJpy !== null ? String(monthJpy) : monthUsd.toFixed(2);
+        copyMini.addEventListener('click', () => copyPlain(numberToCopy, copyMini));
+
+        header.appendChild(left);
+        header.appendChild(right);
+        header.appendChild(copyMini);
         missionList.appendChild(header);
 
         copyLines.push(`${label}: $${monthUsd.toFixed(2)}${monthJpy !== null ? ` / ¥${monthJpy.toLocaleString('ja-JP')}` : ''}（${items.length}件）`);
