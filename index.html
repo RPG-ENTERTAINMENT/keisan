@@ -481,23 +481,54 @@ function withTimeout(promise, ms, message){
 
 function loadFile(file){
   currentFile = file;
-  filenameEl.textContent = file.name;
   filenameEl.textContent = file.name + '（読み込み中...）';
   scanBtn.disabled = true;
   resultPanel.classList.remove('active');
+  preview.style.display = 'block';
 
-  const reader = new FileReader();
-  reader.onload = () => {
-    preview.src = reader.result;
-    preview.load();
-    preview.style.display = 'block';
+  let triedFallback = false;
+
+  const onReady = () => {
+    cleanup();
     filenameEl.textContent = file.name;
     scanBtn.disabled = false;
   };
-  reader.onerror = () => {
-    filenameEl.textContent = file.name + '（読み込みに失敗しました）';
+  const onFail = () => {
+    cleanup();
+    if (!triedFallback){
+      triedFallback = true;
+      // Fallback: embed as data URL (works in restricted environments that block blob:)
+      const reader = new FileReader();
+      reader.onload = () => {
+        attach();
+        preview.src = reader.result;
+        preview.load();
+      };
+      reader.onerror = () => {
+        filenameEl.textContent = file.name + '（読み込みに失敗しました）';
+      };
+      reader.readAsDataURL(file);
+    } else {
+      filenameEl.textContent = file.name + '（この動画形式を再生できません）';
+    }
   };
-  reader.readAsDataURL(file);
+  let failTimer = null;
+  const cleanup = () => {
+    clearTimeout(failTimer);
+    preview.removeEventListener('loadedmetadata', onReady);
+    preview.removeEventListener('error', onFail);
+  };
+  const attach = () => {
+    preview.addEventListener('loadedmetadata', onReady, { once: true });
+    preview.addEventListener('error', onFail, { once: true });
+    clearTimeout(failTimer);
+    failTimer = setTimeout(onFail, 15000);
+  };
+
+  // Primary: blob URL (standard approach, fast even for large videos)
+  attach();
+  preview.src = URL.createObjectURL(file);
+  preview.load();
 }
 
 function setProgress(pct, label){
