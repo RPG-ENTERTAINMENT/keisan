@@ -335,6 +335,24 @@ video{
   font-weight:700;
 }
 
+.month-header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-top:10px;
+  padding:6px 2px 4px;
+  border-bottom:1px solid var(--line);
+  font-size:13px;
+  font-weight:700;
+  color:var(--gold);
+}
+.month-header:first-child{margin-top:0;}
+.month-header .val{
+  font-family:'Orbitron',sans-serif;
+  font-size:12px;
+  color:var(--gold-bright);
+}
+
 .totals{
   border-top:1px solid var(--line);
   padding-top:16px;
@@ -602,7 +620,7 @@ function extractFrames(video, frameCount, duration){
 async function analyzeFrames(frames){
   setProgress(55, 'AIがテキストを解析中...');
   const content = [
-    { type: 'text', text: 'この動画から抽出した複数フレームの画像です。画面内に表示されている「ウィークリーミッション」の一覧と、それぞれに対応するUSD金額（報酬額）を探してください。同じミッションが複数フレームに重複して映っている場合は1回だけ数えてください。見つかった場合は、他のテキストは一切含めず、次のJSON形式のみで答えてください:\n{"missions":[{"name":"ミッション名","usd":数値},...]}\nUSD金額が見当たらない場合は {"missions":[]} とだけ答えてください。' }
+    { type: 'text', text: 'この動画から抽出した複数フレームの画像です。画面内に表示されている「ウィークリーミッション」の報酬履歴と、それぞれのUSD金額・日付を探してください。「LIVEごとのミッション」など他の種類の報酬は含めず、ウィークリーミッションのみを対象にしてください。同じ項目が複数フレームに重複して映っている場合は1回だけ数えてください（日付と金額が同一なら重複とみなす）。見つかった場合は、他のテキストは一切含めず、次のJSON形式のみで答えてください:\n{"missions":[{"name":"ミッション名","usd":数値,"month":"YYYY-MM"},...]}\n日付が読み取れない項目は "month":"不明" としてください。USD金額が見当たらない場合は {"missions":[]} とだけ答えてください。' }
   ];
   frames.forEach(f => {
     content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: f } });
@@ -687,18 +705,38 @@ scanBtn.addEventListener('click', async () => {
     const parsed = await analyzeFrames(frames);
     setProgress(85, '為替レート取得中...');
     const rate = await fetchRate();
-    setProgress(100, '完了');
+    setProgress(95, '集計中...');
 
     const missions = (parsed.missions || []).filter(m => typeof m.usd === 'number');
     missionList.innerHTML = '';
     if (missions.length === 0){
-      missionList.innerHTML = '<div class="empty-note">USD金額を含むミッションが見つかりませんでした</div>';
+      missionList.innerHTML = '<div class="empty-note">USD金額を含むウィークリーミッションが見つかりませんでした</div>';
     } else {
+      // Group by month
+      const groups = {};
       missions.forEach(m => {
-        const row = document.createElement('div');
-        row.className = 'mission-row';
-        row.innerHTML = `<span class="name">${m.name || 'ミッション'}</span><span class="val">$${m.usd.toFixed(2)}</span>`;
-        missionList.appendChild(row);
+        const key = m.month || '不明';
+        (groups[key] = groups[key] || []).push(m);
+      });
+      Object.keys(groups).sort().forEach(month => {
+        const items = groups[month];
+        const monthUsd = items.reduce((s, m) => s + m.usd, 0);
+
+        const header = document.createElement('div');
+        header.className = 'month-header';
+        let label = month;
+        const mm = month.match(/^(\d{4})-(\d{2})$/);
+        if (mm) label = `${mm[1]}年${parseInt(mm[2],10)}月`;
+        const jpyPart = rate ? `　¥${Math.round(monthUsd * rate).toLocaleString('ja-JP')}` : '';
+        header.innerHTML = `<span>${label}</span><span class="val">$${monthUsd.toFixed(2)}${jpyPart}</span>`;
+        missionList.appendChild(header);
+
+        items.forEach(m => {
+          const row = document.createElement('div');
+          row.className = 'mission-row';
+          row.innerHTML = `<span class="name">${m.name || 'ウィークリーミッション'}</span><span class="val">$${m.usd.toFixed(2)}</span>`;
+          missionList.appendChild(row);
+        });
       });
     }
 
@@ -715,6 +753,7 @@ scanBtn.addEventListener('click', async () => {
     }
 
     resultPanel.classList.add('active');
+    setProgress(100, '完了');
     succeeded = true;
   } catch (err){
     scanLabel.textContent = (err && err.message) ? err.message : 'エラーが発生しました。もう一度お試しください。';
